@@ -20,6 +20,7 @@ import type {
   ViewportResult,
 } from '../types/report.js';
 import { DEFAULT_VIEWPORTS, parseViewports } from './viewports.js';
+import { type RuleSeverity, applyRuleOverrides } from './config.js';
 
 export interface InspectOptions {
   viewports?: string | readonly string[] | undefined;
@@ -31,6 +32,7 @@ export interface InspectOptions {
   settleMs?: number | undefined;
   timeoutMs?: number | undefined;
   ignoreSelectors?: readonly string[] | undefined;
+  rules?: Partial<Record<DetectorName, RuleSeverity>> | undefined;
   browserManager?: BrowserManager | undefined;
   /**
    * Optional hook invoked after detection with raw captures and defects
@@ -80,7 +82,12 @@ export async function inspectUrl(
       ignoreSelectors: options.ignoreSelectors,
     });
 
-    const defects = runDetectors(captures, detectors, options.profile ?? 'balanced');
+    const rawDefects = runDetectors(
+      captures,
+      detectors,
+      options.profile ?? 'balanced',
+    );
+    const defects = applyRuleOverrides(rawDefects, options.rules);
     const annotatedPaths = options.onArtifacts
       ? await options.onArtifacts(captures, defects)
       : new Map<string, string>();

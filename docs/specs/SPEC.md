@@ -520,3 +520,31 @@ eyeproof mcp
 - `strict`: Zero AA-borderline tolerance (`effectivePassThreshold = requiredRatio` with zero thin-text hysteresis) and promotes borderline contrast warnings to `error`.
 - `creative`: Tailored for editorial/Awwwards sites — skips non-interactive large display-heading (`fontSize >= 36px`) overlaps with media (`<img>`/`<canvas>`) in `element-overlap`, while keeping full enforcement on interactive collisions, broken images, horizontal scroll leaks, text clipping, and body-text contrast.
 
+---
+
+## 10. Project Configuration (`eyeproof.config.json`, Bolt 8)
+
+- **Auto-discovery:** When `--config <path>` is not passed, the CLI checks `path.join(process.cwd(), 'eyeproof.config.json')`. If absent, defaults apply.
+- **Explicit override:** Passing `--config <path>` loads and strictly validates that JSON file (exiting with code `2` if missing or invalid).
+- **Schema (`EyeproofConfigSchema`):**
+  ```json
+  {
+    "viewports": ["mobile", "tablet", "desktop"],
+    "detectors": ["horizontal-overflow", "element-overlap", "image-integrity", "text-clipping", "rendered-contrast"],
+    "profile": "balanced",
+    "failOn": "error",
+    "scrollSweep": false,
+    "fullPage": true,
+    "settleMs": 150,
+    "timeoutMs": 15000,
+    "ignoreSelectors": [".cookie-banner"],
+    "rules": {
+      "element-overlap": "warning",
+      "rendered-contrast": "error"
+    }
+  }
+  ```
+- **Rule Severity Overrides (`rules`):** Each detector may be mapped to `'error'`, `'warning'`, or `'off'`. `'off'` disables that detector; `'warning'` / `'error'` overrides the severity of all defects emitted by that detector before summary/exit-code evaluation.
+- **Precedence:** Explicit CLI flags always take precedence over `eyeproof.config.json` values.
+
+
