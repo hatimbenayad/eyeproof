@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>eyeproof — Bug Fixture: Horizontal Overflow</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 24px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        color: #0f172a;
+        background: #ffffff;
+      }
+
+      h1 {
+        margin: 0 0 16px;
+        font-size: 26px;
+      }
+
+      /* SAFE: wide element inside contained overflow-x: auto wrapper */
+      .safe-scroll-wrap {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        border: 1px solid #cbd5e1;
+        margin-bottom: 24px;
+      }
+
+      .safe-wide-table {
+        width: 1800px;
+        padding: 12px;
+        background: #f8fafc;
+        color: #1e293b;
+      }
+
+      /* SAFE: decorative blob clipped inside overflow-x: hidden section */
+      .safe-clipped-hero {
+        position: relative;
+        width: 100%;
+        overflow-x: hidden;
+        padding: 20px;
+        margin-bottom: 24px;
+        background: #0f172a;
+        color: #ffffff;
+      }
+
+      .safe-clipped-blob {
+        position: absolute;
+        top: 0;
+        right: -200px;
+        width: 300px;
+        height: 80px;
+        background: rgba(56, 189, 248, 0.2);
+        pointer-events: none;
+      }
+
+      /* PLANTED BUG 1: Fixed wide card protruding past viewport on mobile & tablet */
+      #bug-overflow-card {
+        width: 900px;
+        padding: 16px;
+        margin-bottom: 24px;
+        background: #fee2e2;
+        border: 2px solid #dc2626;
+        color: #7f1d1d;
+      }
+
+      /* PLANTED BUG 2: Element protruding past viewport on ALL viewports (including desktop) */
+      #bug-overflow-banner {
+        width: calc(100vw + 140px);
+        padding: 16px;
+        background: #fef3c7;
+        border: 2px solid #d97706;
+        color: #78350f;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Horizontal Overflow Fixture</h1>
+
+    <div class="safe-scroll-wrap">
+      <div class="safe-wide-table">
+        Safe horizontally scrollable wide content inside overflow-x: auto container.
+      </div>
+    </div>
+
+    <section class="safe-clipped-hero">
+      <div class="safe-clipped-blob" aria-hidden="true"></div>
+      <p>Safe section with clipped decorative blob.</p>
+    </section>
+
+    <div id="bug-overflow-card">
+      Planted Bug: 900px fixed-width card leaking past mobile and tablet viewports.
+    </div>
+
+    <div id="bug-overflow-banner">
+      Planted Bug: Banner exceeding 100vw by 140px on all viewports.
+    </div>
+  </body>
+</html>
