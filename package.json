@@ -1,6 +1,6 @@
 {
   "name": "eyeproof",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "100% local, zero-API-key deterministic visual UI linter and MCP server for localhost web apps",
   "license": "MIT",
   "type": "module",
