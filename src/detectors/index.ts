@@ -3,17 +3,23 @@ import type { Defect, DetectorName } from '../types/report.js';
 import { elementOverlapDetector } from './element-overlap.js';
 import { horizontalOverflowDetector } from './horizontal-overflow.js';
 import { imageIntegrityDetector } from './image-integrity.js';
+import { renderedContrastDetector } from './rendered-contrast.js';
+import { textClippingDetector } from './text-clipping.js';
 import type { Detector, RawDefect } from './types.js';
 
 export type { Detector, DetectorContext, RawDefect } from './types.js';
 export { elementOverlapDetector } from './element-overlap.js';
 export { horizontalOverflowDetector } from './horizontal-overflow.js';
 export { imageIntegrityDetector } from './image-integrity.js';
+export { renderedContrastDetector } from './rendered-contrast.js';
+export { textClippingDetector } from './text-clipping.js';
 
 const DETECTOR_REGISTRY = new Map<DetectorName, Detector>([
   [horizontalOverflowDetector.name, horizontalOverflowDetector],
   [elementOverlapDetector.name, elementOverlapDetector],
   [imageIntegrityDetector.name, imageIntegrityDetector],
+  [textClippingDetector.name, textClippingDetector],
+  [renderedContrastDetector.name, renderedContrastDetector],
 ]);
 
 export function registerDetector(detector: Detector): void {
