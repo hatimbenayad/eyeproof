@@ -42,9 +42,10 @@ Add `eyeproof` to your MCP client (`stdio` transport):
 ```
 
 ### Available MCP Tools
-1. **`inspect_url`**: Inspects a live URL across `mobile` (`390x844`), `tablet` (`768x1024`), and `desktop` (`1440x900`) viewports. Returns strict JSON defects (with `selector`, `boundingBox`, `metrics`, and actionable `fixHint`) plus annotated PNG file paths (and optional base64 thumbnails via `includeThumbnails: true`).
+1. **`inspect_url`**: Inspects a live URL across `mobile` (`390x844`), `tablet` (`768x1024`), and `desktop` (`1440x900`) viewports (supports `scrollSweep: true` for scroll-animated sites and `profile: 'strict' | 'balanced' | 'creative'`). Returns strict JSON defects plus annotated PNG file paths (and optional base64 thumbnails via `includeThumbnails: true`).
 2. **`inspect_html`**: Inspects raw HTML + optional CSS via an ephemeral local server without needing a running dev server.
-3. **`list_detectors`**: Lists all 5 deterministic detectors and viewport presets.
+3. **`compare_baseline`**: Compares live URL screenshots against local baseline PNGs (or creates/updates baselines with `updateBaseline: true`) to catch visual regressions.
+4. **`list_detectors`**: Lists all 5 deterministic detectors and viewport presets.
 
 ## 5 Deterministic Visual Detectors
 - **`horizontal-overflow`**: Detects horizontal scroll leaks and pinpoints leaf-most protruding elements.
