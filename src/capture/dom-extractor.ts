@@ -147,7 +147,9 @@ export async function extractDomSnapshot(
     function parseWebkitLineClamp(style: CSSStyleDeclaration): number {
       const raw =
         style.getPropertyValue('-webkit-line-clamp') ||
-        style.getPropertyValue('line-clamp');
+        style.getPropertyValue('line-clamp') ||
+        style.webkitLineClamp ||
+        '';
       const n = Number.parseInt(raw, 10);
       return Number.isFinite(n) && n > 0 ? n : 0;
     }
