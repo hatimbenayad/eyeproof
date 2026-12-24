@@ -4,6 +4,7 @@ import path from 'node:path';
 import { Command } from 'commander';
 import { writeAnnotatedArtifacts } from '../annotator/render-annotated.js';
 import { loadEyeproofConfig } from '../core/config.js';
+import { diffUrlAgainstBaseline } from '../core/diff.js';
 import { inspectUrl } from '../core/inspector.js';
 import { DEFAULT_VIEWPORTS, parseViewports } from '../core/viewports.js';
 import { startMcpServer } from '../mcp/server.js';
@@ -96,6 +97,86 @@ program
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       process.stderr.write(`eyeproof mcp error: ${msg}\n`);
+      process.exitCode = EXIT_CODES.RUNTIME_ERROR;
+    }
+  });
+
+interface DiffCliOptions {
+  baseline: string;
+  out: string;
+  viewports: string;
+  maxDiff: string;
+  update: boolean;
+  scrollSweep: boolean;
+  json: boolean;
+  settleMs: string;
+  timeout: string;
+}
+
+program
+  .command('diff <url>')
+  .description('Compare live URL screenshots against local baseline PNGs')
+  .requiredOption('--baseline <dir>', 'Directory containing baseline <viewport>.png files')
+  .option('--out <dir>', 'Directory for visual diff PNGs', './eyeproof-diff')
+  .option('--viewports <list>', 'Comma-separated presets or WxH sizes', DEFAULT_VIEWPORTS.join(','))
+  .option('--max-diff <pct>', 'Maximum allowed changed pixel percentage', '0.5')
+  .option('--update', 'Update/create baseline PNGs from current capture', false)
+  .option('--scroll-sweep', 'Scroll through page to trigger scroll-reveal animations', false)
+  .option('--json', 'Emit strict JSON diff report to stdout', false)
+  .option('--settle-ms <ms>', 'Post-load settle delay in ms', '150')
+  .option('--timeout <ms>', 'Navigation timeout per viewport in ms', '15000')
+  .action(async (rawUrl: string, opts: DiffCliOptions) => {
+    let url: string;
+    let maxDiffPercent: number;
+    let settleMs: number;
+    let timeoutMs: number;
+
+    try {
+      url = validateUrl(rawUrl);
+      parseViewports(opts.viewports);
+      maxDiffPercent = Number.parseFloat(opts.maxDiff);
+      if (!Number.isFinite(maxDiffPercent) || maxDiffPercent < 0 || maxDiffPercent > 100) {
+        throw new Error(`Invalid --max-diff "${opts.maxDiff}". Expected 0..100.`);
+      }
+      settleMs = parsePositiveInt(opts.settleMs, '--settle-ms', 0);
+      timeoutMs = parsePositiveInt(opts.timeout, '--timeout', 100);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      process.stderr.write(`eyeproof diff argument error: ${msg}\n`);
+      process.exitCode = EXIT_CODES.INVALID_ARGS;
+      return;
+    }
+
+    try {
+      const report = await diffUrlAgainstBaseline(url, {
+        baselineDir: opts.baseline,
+        outDir: opts.out,
+        viewports: opts.viewports,
+        maxDiffPercent,
+        updateBaseline: opts.update,
+        scrollSweep: opts.scrollSweep,
+        settleMs,
+        timeoutMs,
+      });
+
+      if (opts.json) {
+        process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+      } else {
+        const status = report.passed ? 'PASS' : 'FAIL';
+        process.stdout.write(
+          `eyeproof diff v${report.toolVersion} — ${status} (${report.durationMs}ms)\n`,
+        );
+        for (const vp of report.viewports) {
+          process.stdout.write(
+            `  - ${vp.name}: ${vp.status.toUpperCase()} (${vp.diffPercent}% changed${vp.diffPath ? `, diff: ${vp.diffPath}` : ''})\n`,
+          );
+        }
+      }
+
+      process.exitCode = exitCodeForPassed(report.passed);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      process.stderr.write(`eyeproof diff runtime error: ${msg}\n`);
       process.exitCode = EXIT_CODES.RUNTIME_ERROR;
     }
   });

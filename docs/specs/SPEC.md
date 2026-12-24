@@ -547,4 +547,23 @@ eyeproof mcp
 - **Rule Severity Overrides (`rules`):** Each detector may be mapped to `'error'`, `'warning'`, or `'off'`. `'off'` disables that detector; `'warning'` / `'error'` overrides the severity of all defects emitted by that detector before summary/exit-code evaluation.
 - **Precedence:** Explicit CLI flags always take precedence over `eyeproof.config.json` values.
 
+---
+
+## 11. Visual Regression Diff Mode (`eyeproof diff` & MCP `compare_baseline`, Bolt 9)
+
+- **Pixel Comparison (`src/pixel/diff.ts`):**
+  - Compares `baseline: PixelSurface` vs `current: PixelSurface` deterministically on CPU.
+  - A pixel is considered changed when $\max(|R_1 - R_2|, |G_1 - G_2|, |B_1 - B_2|, |A_1 - A_2|) > \tau$ (default `channelTolerance = 12`).
+  - Pixels outside the overlapping region when dimensions differ count as changed pixels (`dimensionMismatch = true`).
+  - `diffPercent = (changedPixels / totalPixels) * 100`.
+  - Passes iff `diffPercent <= maxDiffPercent` (default `0.5%`).
+  - Generates a visual diff PNG highlighting changed pixels in `#ff2d55` over a dimmed copy of the current screenshot.
+- **CLI Subcommand:**
+  - `eyeproof diff <url> --baseline <dir> [--out <dir>] [--viewports <list>] [--max-diff <pct>] [--update] [--scroll-sweep] [--json]`
+  - Exit codes: `0` (all viewports pass or updated), `1` (regression > `maxDiffPercent` or missing baseline), `2` (invalid args), `3` (runtime error).
+- **MCP Tool (`compare_baseline`):**
+  - Inputs: `{ url, baselineDir, outDir?, viewports?, maxDiffPercent?, updateBaseline?, scrollSweep?, settleMs? }`.
+  - Returns JSON `DiffReport` with per-viewport `status` (`passed | failed | updated | missing-baseline`), `diffPercent`, `changedPixels`, and `diffPath`.
+
+
 
