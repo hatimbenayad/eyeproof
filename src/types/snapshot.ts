@@ -26,6 +26,7 @@ export interface ComputedStyleSnapshot {
   fontWeight: number;
   lineHeight: number;
   objectFit: string;
+  mixBlendMode: string;
   clip: string;
   clipPath: string;
 }

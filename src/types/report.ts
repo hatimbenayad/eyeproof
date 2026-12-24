@@ -9,6 +9,8 @@ export type Severity = 'error' | 'warning';
 
 export type FailOnLevel = 'error' | 'warning' | 'none';
 
+export type LintProfile = 'strict' | 'balanced' | 'creative';
+
 export interface BoundingBox {
   x: number;
   y: number;
