@@ -3,6 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Command } from 'commander';
 import { writeAnnotatedArtifacts } from '../annotator/render-annotated.js';
+import { loadEyeproofConfig } from '../core/config.js';
 import { inspectUrl } from '../core/inspector.js';
 import { DEFAULT_VIEWPORTS, parseViewports } from '../core/viewports.js';
 import { startMcpServer } from '../mcp/server.js';
@@ -18,18 +19,19 @@ import { EXIT_CODES, exitCodeForPassed } from './exit-codes.js';
 import { formatHumanReport } from './format.js';
 
 interface InspectCliOptions {
-  viewports: string;
+  config?: string;
+  viewports?: string;
   detectors?: string;
   json: boolean;
   out: string;
   artifacts: boolean;
   alwaysAnnotate: boolean;
-  failOn: string;
-  profile: string;
-  scrollSweep: boolean;
-  timeout: string;
-  settleMs: string;
-  fullPage: boolean;
+  failOn?: string;
+  profile?: string;
+  scrollSweep?: boolean;
+  timeout?: string;
+  settleMs?: string;
+  fullPage?: boolean;
   ignore?: string;
 }
 
@@ -100,10 +102,10 @@ program
 
 program
   .argument('<url>', 'Target URL to inspect (e.g. http://localhost:3000)')
+  .option('--config <path>', 'Path to eyeproof.config.json (auto-discovered in cwd by default)')
   .option(
     '--viewports <list>',
-    'Comma-separated presets (mobile,tablet,desktop) or WxH sizes',
-    DEFAULT_VIEWPORTS.join(','),
+    `Comma-separated presets (mobile,tablet,desktop) or WxH sizes (default: ${DEFAULT_VIEWPORTS.join(',')})`,
   )
   .option(
     '--detectors <list>',
@@ -121,49 +123,71 @@ program
     'Write annotated PNGs even for passing viewports',
     false,
   )
-  .option('--fail-on <level>', 'Exit 1 threshold: error | warning | none', 'error')
-  .option('--profile <name>', 'Linting profile: strict | balanced | creative', 'balanced')
-  .option('--scroll-sweep', 'Scroll through page to trigger scroll-reveal animations before capture', false)
-  .option('--timeout <ms>', 'Navigation timeout per viewport in ms', '15000')
-  .option('--settle-ms <ms>', 'Post-load settle delay in ms', '150')
-  .option('--full-page', 'Capture full scrollable height (capped at 8000px)', true)
+  .option('--fail-on <level>', 'Exit 1 threshold: error | warning | none')
+  .option('--profile <name>', 'Linting profile: strict | balanced | creative')
+  .option('--scroll-sweep', 'Scroll through page to trigger scroll-reveal animations before capture')
+  .option('--timeout <ms>', 'Navigation timeout per viewport in ms')
+  .option('--settle-ms <ms>', 'Post-load settle delay in ms')
+  .option('--full-page', 'Capture full scrollable height (capped at 8000px)')
   .option('--no-full-page', 'Capture viewport fold only')
   .option('--ignore <selectors>', 'Comma-separated CSS selectors to ignore')
   .action(async (rawUrl: string, opts: InspectCliOptions) => {
     let url: string;
+    let viewportsInput: string | readonly string[];
     let detectors: readonly DetectorName[];
     let failOn: FailOnLevel;
     let profile: LintProfile;
+    let scrollSweep: boolean;
+    let fullPage: boolean;
     let timeoutMs: number;
     let settleMs: number;
     let ignoreSelectors: string[];
+    let rules: ReturnType<typeof loadEyeproofConfig> extends infer C
+      ? C extends { rules?: infer R }
+        ? R
+        : undefined
+      : undefined;
 
     try {
+      const cfg = loadEyeproofConfig(process.cwd(), opts.config);
       url = validateUrl(rawUrl);
-      parseViewports(opts.viewports);
-      detectors = parseDetectorsFlag(opts.detectors);
-      const failOnParsed = FailOnLevelSchema.safeParse(opts.failOn);
+      viewportsInput = opts.viewports ?? cfg?.viewports ?? DEFAULT_VIEWPORTS;
+      parseViewports(viewportsInput);
+      detectors = opts.detectors
+        ? parseDetectorsFlag(opts.detectors)
+        : (cfg?.detectors ?? DETECTOR_NAMES);
+      const rawFailOn = opts.failOn ?? cfg?.failOn ?? 'error';
+      const failOnParsed = FailOnLevelSchema.safeParse(rawFailOn);
       if (!failOnParsed.success) {
         throw new Error(
-          `Invalid --fail-on "${opts.failOn}". Expected error, warning, or none.`,
+          `Invalid --fail-on "${rawFailOn}". Expected error, warning, or none.`,
         );
       }
       failOn = failOnParsed.data;
-      const profileParsed = LintProfileSchema.safeParse(opts.profile);
+      const rawProfile = opts.profile ?? cfg?.profile ?? 'balanced';
+      const profileParsed = LintProfileSchema.safeParse(rawProfile);
       if (!profileParsed.success) {
         throw new Error(
-          `Invalid --profile "${opts.profile}". Expected strict, balanced, or creative.`,
+          `Invalid --profile "${rawProfile}". Expected strict, balanced, or creative.`,
         );
       }
       profile = profileParsed.data;
-      timeoutMs = parsePositiveInt(opts.timeout, '--timeout', 100);
-      settleMs = parsePositiveInt(opts.settleMs, '--settle-ms', 0);
-      ignoreSelectors = opts.ignore
+      scrollSweep = opts.scrollSweep ?? cfg?.scrollSweep ?? false;
+      fullPage = opts.fullPage ?? cfg?.fullPage ?? true;
+      timeoutMs = opts.timeout
+        ? parsePositiveInt(opts.timeout, '--timeout', 100)
+        : (cfg?.timeoutMs ?? 15000);
+      settleMs = opts.settleMs
+        ? parsePositiveInt(opts.settleMs, '--settle-ms', 0)
+        : (cfg?.settleMs ?? 150);
+      const cliIgnore = opts.ignore
         ? opts.ignore
             .split(',')
             .map((s) => s.trim())
             .filter(Boolean)
         : [];
+      ignoreSelectors = [...(cfg?.ignoreSelectors ?? []), ...cliIgnore];
+      rules = cfg?.rules;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       process.stderr.write(`eyeproof argument error: ${msg}\n`);
@@ -174,15 +198,16 @@ program
     try {
       const outDir = path.resolve(opts.out);
       const report = await inspectUrl(url, {
-        viewports: opts.viewports,
+        viewports: viewportsInput,
         detectors,
         failOn,
         profile,
-        fullPage: opts.fullPage,
-        scrollSweep: opts.scrollSweep,
+        fullPage,
+        scrollSweep,
         timeoutMs,
         settleMs,
         ignoreSelectors,
+        rules,
         onArtifacts: opts.artifacts
           ? async (captures, defects) => {
               return await writeAnnotatedArtifacts(captures, defects, outDir, {

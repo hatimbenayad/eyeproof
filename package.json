@@ -16,7 +16,7 @@
     }
   },
   "bin": {
-    "eyeproof": "./dist/cli/index.js"
+    "eyeproof": "dist/cli/index.js"
   },
   "files": [
     "dist",
@@ -48,7 +48,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/hatimbenayad/eyeproof.git"
+    "url": "git+https://github.com/hatimbenayad/eyeproof.git"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.1",
