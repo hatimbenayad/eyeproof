@@ -8,3 +8,4 @@ export * from './capture/browser.js';
 export * from './capture/dom-extractor.js';
 export * from './capture/page-capture.js';
 export * from './capture/html-server.js';
+export * from './detectors/index.js';
