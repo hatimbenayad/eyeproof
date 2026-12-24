@@ -534,6 +534,7 @@ export async function extractDomSnapshot(
           fontWeight: parseFontWeight(style.fontWeight),
           lineHeight: parseLineHeight(style.lineHeight, fontSize),
           objectFit: style.objectFit || 'fill',
+          mixBlendMode: style.mixBlendMode || 'normal',
           clip: clipVal,
           clipPath: style.clipPath,
         },

@@ -31,10 +31,15 @@ describe('eyeproof MCP Server (stdio E2E)', () => {
     await server.close();
   });
 
-  it('registers inspect_url, inspect_html, and list_detectors tools', async () => {
+  it('registers compare_baseline, inspect_url, inspect_html, and list_detectors tools', async () => {
     const listed = await client.listTools();
     const names = listed.tools.map((t) => t.name).sort();
-    expect(names).toEqual(['inspect_html', 'inspect_url', 'list_detectors']);
+    expect(names).toEqual([
+      'compare_baseline',
+      'inspect_html',
+      'inspect_url',
+      'list_detectors',
+    ]);
   });
 
   it('returns detector catalog from list_detectors', async () => {

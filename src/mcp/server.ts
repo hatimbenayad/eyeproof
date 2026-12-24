@@ -10,11 +10,13 @@ import {
   writeAnnotatedArtifacts,
 } from '../annotator/render-annotated.js';
 import { BrowserManager } from '../capture/browser.js';
+import { diffUrlAgainstBaseline } from '../core/diff.js';
 import { inspectHtml, inspectUrl } from '../core/inspector.js';
 import { VIEWPORT_PRESETS } from '../core/viewports.js';
 import { getRegisteredDetectors } from '../detectors/index.js';
 import {
   DetectorNameSchema,
+  LintProfileSchema,
   TOOL_VERSION,
 } from '../schemas/report.schema.js';
 import type { EyeproofReport } from '../types/report.js';
@@ -117,6 +119,13 @@ export async function startMcpServer(): Promise<void> {
           .optional()
           .describe('Directory for annotated PNGs (defaults to an OS temp directory)'),
         fullPage: z.boolean().optional().describe('Capture full scrollable height (default true)'),
+        scrollSweep: z
+          .boolean()
+          .optional()
+          .describe('Scroll through page to trigger scroll-reveal animations before capture'),
+        profile: LintProfileSchema.optional().describe(
+          'Linting profile: strict | balanced | creative',
+        ),
         settleMs: z.number().int().min(0).optional().describe('Post-load settle delay in ms'),
         timeoutMs: z.number().int().min(100).optional().describe('Navigation timeout in ms'),
         ignoreSelectors: z.array(z.string()).optional().describe('CSS selectors to ignore'),
@@ -133,6 +142,8 @@ export async function startMcpServer(): Promise<void> {
         viewports: args.viewports,
         detectors: args.detectors,
         fullPage: args.fullPage,
+        scrollSweep: args.scrollSweep,
+        profile: args.profile,
         settleMs: args.settleMs,
         timeoutMs: args.timeoutMs,
         ignoreSelectors: args.ignoreSelectors,
@@ -186,6 +197,40 @@ export async function startMcpServer(): Promise<void> {
         },
       });
       return await buildToolResponse(report, args.includeThumbnails ?? false);
+    },
+  );
+
+  server.registerTool(
+    'compare_baseline',
+    {
+      description:
+        'Compare live URL screenshots against local baseline PNGs (or capture/update baselines) to catch visual regressions.',
+      inputSchema: {
+        url: z.string().url().describe('Target http:// or https:// URL'),
+        baselineDir: z.string().min(1).describe('Directory storing <viewport>.png baseline files'),
+        outDir: z.string().optional().describe('Directory for visual diff PNGs'),
+        viewports: z.array(z.string()).optional().describe('Viewport presets or WxH sizes'),
+        maxDiffPercent: z.number().min(0).max(100).optional().describe('Max allowed changed pixel percentage (default 0.5)'),
+        updateBaseline: z.boolean().optional().describe('Write/overwrite baseline PNGs from current capture'),
+        scrollSweep: z.boolean().optional().describe('Scroll through page before capture'),
+        settleMs: z.number().int().min(0).optional().describe('Post-load settle delay in ms'),
+      },
+    },
+    async (args) => {
+      const outDir = args.outDir ? path.resolve(args.outDir) : defaultMcpOutDir();
+      const report = await diffUrlAgainstBaseline(args.url, {
+        browserManager,
+        baselineDir: args.baselineDir,
+        outDir,
+        viewports: args.viewports,
+        maxDiffPercent: args.maxDiffPercent,
+        updateBaseline: args.updateBaseline,
+        scrollSweep: args.scrollSweep,
+        settleMs: args.settleMs,
+      });
+      return {
+        content: [{ type: 'text', text: JSON.stringify(report, null, 2) }],
+      };
     },
   );
 

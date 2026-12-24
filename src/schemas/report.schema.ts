@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { DetectorName, EyeproofReport } from '../types/report.js';
 
 export const SCHEMA_VERSION = '0.1.0' as const;
-export const TOOL_VERSION = '0.1.0' as const;
+export const TOOL_VERSION = '0.2.0' as const;
 
 export const DETECTOR_NAMES: readonly DetectorName[] = [
   'horizontal-overflow',
@@ -23,6 +23,8 @@ export const DetectorNameSchema = z.enum([
 export const SeveritySchema = z.enum(['error', 'warning']);
 
 export const FailOnLevelSchema = z.enum(['error', 'warning', 'none']);
+
+export const LintProfileSchema = z.enum(['strict', 'balanced', 'creative']);
 
 export const BoundingBoxSchema = z
   .object({

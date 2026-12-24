@@ -1,5 +1,5 @@
 import type { ViewportCapture } from '../capture/page-capture.js';
-import type { Defect, DetectorName } from '../types/report.js';
+import type { Defect, DetectorName, LintProfile } from '../types/report.js';
 import { elementOverlapDetector } from './element-overlap.js';
 import { horizontalOverflowDetector } from './horizontal-overflow.js';
 import { imageIntegrityDetector } from './image-integrity.js';
@@ -84,6 +84,7 @@ export function assignDefectIds(
 export function runDetectors(
   captures: readonly ViewportCapture[],
   detectorNames?: readonly DetectorName[],
+  profile: LintProfile = 'balanced',
 ): Defect[] {
   const detectors = getRegisteredDetectors(detectorNames);
   const raw: RawDefect[] = [];
@@ -94,6 +95,7 @@ export function runDetectors(
         viewport: capture.viewport,
         snapshot: capture.snapshot,
         surface: capture.surface,
+        profile,
       });
       raw.push(...found);
     }

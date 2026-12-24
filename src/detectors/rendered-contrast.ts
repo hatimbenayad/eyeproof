@@ -229,8 +229,11 @@ export const renderedContrastDetector: Detector = {
       if (!parsedColor) continue;
 
       const parsedFill = parseCssRgb(el.style.textFillColor);
+      const isInvertedBlend =
+        el.style.mixBlendMode === 'difference' ||
+        el.style.mixBlendMode === 'exclusion';
       const useOtsuFallback =
-        parsedFill !== null && parsedFill.a < 0.1;
+        isInvertedBlend || (parsedFill !== null && parsedFill.a < 0.1);
 
       const isLargeText =
         el.style.fontSize >= 24 ||
@@ -239,7 +242,9 @@ export const renderedContrastDetector: Detector = {
       const isThinSmallText =
         el.style.fontSize <= 15 && el.style.fontWeight < 600;
       const effectivePassThreshold =
-        requiredRatio - (isThinSmallText ? 0.25 : 0.05);
+        ctx.profile === 'strict'
+          ? requiredRatio
+          : requiredRatio - (isThinSmallText ? 0.25 : 0.05);
 
       let worstTile: TileContrastResult | null = null;
       let totalTiles = 0;
@@ -290,7 +295,9 @@ export const renderedContrastDetector: Detector = {
 
       const roundedCr = round2(worstTile.contrastRatio);
       const severity =
-        worstTile.contrastRatio < requiredRatio - 0.5 ? 'error' : 'warning';
+        ctx.profile === 'strict' || worstTile.contrastRatio < requiredRatio - 0.5
+          ? 'error'
+          : 'warning';
       const fgHex = rgbToHex(worstTile.fgRgb);
       const bgHex = rgbToHex(worstTile.bgRgb);
 

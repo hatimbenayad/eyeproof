@@ -501,3 +501,69 @@ eyeproof mcp
 - **Description:** List all available `eyeproof` visual detectors, their severities, thresholds, and default viewport presets.
 - **Input Schema:** `{}`
 - **Output:** JSON summary of the 5 detectors and 3 viewport presets.
+
+---
+
+## 9. v0.2 Extensions: Creative & Scroll-Animated Websites (Bolt 7)
+
+### 9.1 Scroll-Reveal Sweep (`--scroll-sweep` / `scrollSweep: boolean`)
+- Default: `false` (preserves `< 1.5s` fast capture on standard pages).
+- When `true`: Before DOM extraction and full-page screenshot, the capture engine steps `window.scrollTo(0, y)` down the document in increments of `Math.round(viewport.height * 0.75)` (up to `maxHeight`, waiting `60ms` + 1 `rAF` per step), then scrolls back to `(0, 0)` and waits `settleMs`.
+- Purpose: Triggers `IntersectionObserver` / GSAP ScrollTrigger reveal animations so below-the-fold sections are inspected in their final revealed state.
+
+### 9.2 Full-Bleed `<canvas>` & `mix-blend-mode` Guards
+- **Full-Bleed `<canvas>` Background Layer (`element-overlap`):** A `<canvas>` element with `position: fixed | absolute` (or covering `>= 50%` of viewport width and height) sitting behind text/interactive content in z-index or paint order is treated identically to a hero background `<img>` and excluded from `element-overlap`.
+- **`mix-blend-mode` Contrast Routing (`rendered-contrast`):** When `computedStyle.mixBlendMode` is `'difference'` or `'exclusion'`, `rendered-contrast` automatically uses the 1D Otsu luminance split instead of CSS `color` anchoring because the rendered glyph color is inverted relative to the underlying pixels.
+
+### 9.3 Linting Profiles (`--profile strict | balanced | creative`)
+- `balanced` (default): Exact v0.1 behavior.
+- `strict`: Zero AA-borderline tolerance (`effectivePassThreshold = requiredRatio` with zero thin-text hysteresis) and promotes borderline contrast warnings to `error`.
+- `creative`: Tailored for editorial/Awwwards sites — skips non-interactive large display-heading (`fontSize >= 36px`) overlaps with media (`<img>`/`<canvas>`) in `element-overlap`, while keeping full enforcement on interactive collisions, broken images, horizontal scroll leaks, text clipping, and body-text contrast.
+
+---
+
+## 10. Project Configuration (`eyeproof.config.json`, Bolt 8)
+
+- **Auto-discovery:** When `--config <path>` is not passed, the CLI checks `path.join(process.cwd(), 'eyeproof.config.json')`. If absent, defaults apply.
+- **Explicit override:** Passing `--config <path>` loads and strictly validates that JSON file (exiting with code `2` if missing or invalid).
+- **Schema (`EyeproofConfigSchema`):**
+  ```json
+  {
+    "viewports": ["mobile", "tablet", "desktop"],
+    "detectors": ["horizontal-overflow", "element-overlap", "image-integrity", "text-clipping", "rendered-contrast"],
+    "profile": "balanced",
+    "failOn": "error",
+    "scrollSweep": false,
+    "fullPage": true,
+    "settleMs": 150,
+    "timeoutMs": 15000,
+    "ignoreSelectors": [".cookie-banner"],
+    "rules": {
+      "element-overlap": "warning",
+      "rendered-contrast": "error"
+    }
+  }
+  ```
+- **Rule Severity Overrides (`rules`):** Each detector may be mapped to `'error'`, `'warning'`, or `'off'`. `'off'` disables that detector; `'warning'` / `'error'` overrides the severity of all defects emitted by that detector before summary/exit-code evaluation.
+- **Precedence:** Explicit CLI flags always take precedence over `eyeproof.config.json` values.
+
+---
+
+## 11. Visual Regression Diff Mode (`eyeproof diff` & MCP `compare_baseline`, Bolt 9)
+
+- **Pixel Comparison (`src/pixel/diff.ts`):**
+  - Compares `baseline: PixelSurface` vs `current: PixelSurface` deterministically on CPU.
+  - A pixel is considered changed when $\max(|R_1 - R_2|, |G_1 - G_2|, |B_1 - B_2|, |A_1 - A_2|) > \tau$ (default `channelTolerance = 12`).
+  - Pixels outside the overlapping region when dimensions differ count as changed pixels (`dimensionMismatch = true`).
+  - `diffPercent = (changedPixels / totalPixels) * 100`.
+  - Passes iff `diffPercent <= maxDiffPercent` (default `0.5%`).
+  - Generates a visual diff PNG highlighting changed pixels in `#ff2d55` over a dimmed copy of the current screenshot.
+- **CLI Subcommand:**
+  - `eyeproof diff <url> --baseline <dir> [--out <dir>] [--viewports <list>] [--max-diff <pct>] [--update] [--scroll-sweep] [--json]`
+  - Exit codes: `0` (all viewports pass or updated), `1` (regression > `maxDiffPercent` or missing baseline), `2` (invalid args), `3` (runtime error).
+- **MCP Tool (`compare_baseline`):**
+  - Inputs: `{ url, baselineDir, outDir?, viewports?, maxDiffPercent?, updateBaseline?, scrollSweep?, settleMs? }`.
+  - Returns JSON `DiffReport` with per-viewport `status` (`passed | failed | updated | missing-baseline`), `diffPercent`, `changedPixels`, and `diffPath`.
+
+
+

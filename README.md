@@ -1,5 +1,9 @@
 # eyeproof
 
+[![npm version](https://img.shields.io/npm/v/eyeproof?color=2563eb&label=npm)](https://www.npmjs.com/package/eyeproof)
+[![CI](https://github.com/hatimbenayad/eyeproof/actions/workflows/ci.yml/badge.svg)](https://github.com/hatimbenayad/eyeproof/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 **100% local, zero-API-key deterministic visual UI linter and MCP server that gives coding agents reliable "eyes" on `localhost` web apps.**
 
 > **ESLint** catches syntax. **TypeScript** catches types. **`eyeproof`** catches broken pixels — clipped text, overlapping elements, horizontal scroll leaks, rendered WCAG 2.1 contrast failures, and broken or distorted images — in seconds on CPU with zero cloud VLMs or paid APIs.
@@ -65,9 +69,13 @@ npx eyeproof http://localhost:3000 --viewports mobile,1280x720 --detectors rende
 
 ```text
 eyeproof <url> [options]
+eyeproof diff <url> --baseline <dir> [options]
 eyeproof mcp
 ```
 
+- `--config <path>`: Path to `eyeproof.config.json` (auto-discovered in `cwd` by default)
+- `--profile <name>`: `strict | balanced | creative` (default: `balanced`; `creative` relaxes editorial display-heading overlaps over media)
+- `--scroll-sweep`: Scroll through the page before capture to trigger `IntersectionObserver` / GSAP ScrollTrigger reveals
 - `--viewports <list>`: Comma-separated presets (`mobile,tablet,desktop`) or `WxH` dimensions (default: `mobile,tablet,desktop`)
 - `--detectors <list>`: Comma-separated subset of detectors (default: all 5)
 - `--json`: Emit strict `EyeproofReport` JSON to stdout
