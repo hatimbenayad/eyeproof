@@ -1,0 +1,214 @@
+{
+  "schemaVersion": "0.1.0",
+  "toolVersion": "0.1.0",
+  "url": "http://127.0.0.1:59844/",
+  "timestamp": "2026-12-24T13:51:48.783Z",
+  "durationMs": 554,
+  "failOn": "error",
+  "summary": {
+    "totalDefects": 6,
+    "errors": 6,
+    "warnings": 0,
+    "passed": false,
+    "byDetector": {
+      "horizontal-overflow": 1,
+      "element-overlap": 2,
+      "image-integrity": 0,
+      "text-clipping": 1,
+      "rendered-contrast": 2
+    },
+    "byViewport": {
+      "desktop": 6
+    }
+  },
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "fullHeight": 900,
+      "durationMs": 339,
+      "defectCount": 6,
+      "errorCount": 6,
+      "warningCount": 0,
+      "annotatedPath": "C:\\Users\\hatim\\Downloads\\eyeproof\\docs\\demo\\before\\desktop-annotated.png"
+    }
+  ],
+  "defects": [
+    {
+      "id": "EP-001",
+      "detector": "element-overlap",
+      "severity": "error",
+      "viewport": "desktop",
+      "selector": "header",
+      "boundingBox": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 64
+      },
+      "secondarySelector": "main > h1",
+      "secondaryBoundingBox": {
+        "x": 192,
+        "y": 24,
+        "width": 1056,
+        "height": 48
+      },
+      "message": "Element header overlaps with main > h1 by 463.92x40px (83%).",
+      "metrics": {
+        "overlapWidthPx": 463.92,
+        "overlapHeightPx": 40,
+        "overlapAreaPx2": 18556.88,
+        "overlapRatio": 0.83,
+        "secondarySelector": "main > h1"
+      },
+      "fixHint": "Element overlaps with main > h1 by 463.92x40px (83%). Check absolute/fixed positioning, negative margins, fixed heights, or missing top padding below sticky headers."
+    },
+    {
+      "id": "EP-002",
+      "detector": "element-overlap",
+      "severity": "error",
+      "viewport": "desktop",
+      "selector": "main > section.grid > article.card:nth-of-type(1) > div.btn-row:nth-of-type(2) > button.btn-primary:nth-of-type(1)",
+      "boundingBox": {
+        "x": 217,
+        "y": 339.81,
+        "width": 129.36,
+        "height": 35
+      },
+      "secondarySelector": "main > section.grid > article.card:nth-of-type(1) > div.btn-row:nth-of-type(2) > button.btn-secondary:nth-of-type(2)",
+      "secondaryBoundingBox": {
+        "x": 306.36,
+        "y": 339.81,
+        "width": 93.78,
+        "height": 35
+      },
+      "message": "Element main > section.grid > article.card:nth-of-type(1) > div.btn-row:nth-of-type(2) > button.btn-primary:nth-of-type(1) overlaps with main > section.grid > article.card:nth-of-type(1) > div.btn-row:nth-of-type(2) > button.btn-secondary:nth-of-type(2) by 40x35px (43%).",
+      "metrics": {
+        "overlapWidthPx": 40,
+        "overlapHeightPx": 35,
+        "overlapAreaPx2": 1400,
+        "overlapRatio": 0.43,
+        "secondarySelector": "main > section.grid > article.card:nth-of-type(1) > div.btn-row:nth-of-type(2) > button.btn-secondary:nth-of-type(2)"
+      },
+      "fixHint": "Element overlaps with main > section.grid > article.card:nth-of-type(1) > div.btn-row:nth-of-type(2) > button.btn-secondary:nth-of-type(2) by 40x35px (43%). Check absolute/fixed positioning, negative margins, fixed heights, or missing top padding below sticky headers."
+    },
+    {
+      "id": "EP-003",
+      "detector": "horizontal-overflow",
+      "severity": "error",
+      "viewport": "desktop",
+      "selector": "main > div.promo-banner",
+      "boundingBox": {
+        "x": 192,
+        "y": 431.81,
+        "width": 1248,
+        "height": 53
+      },
+      "message": "Element main > div.promo-banner protrudes 312px past the 1440px viewport edge.",
+      "metrics": {
+        "viewportWidth": 1440,
+        "documentScrollWidth": 1752,
+        "elementRight": 1752,
+        "overflowPx": 312
+      },
+      "fixHint": "Element protrudes 312px past the 1440px viewport edge. Replace fixed width/min-width with max-width: 100%, enable flex-wrap: wrap, or wrap overflowing content in an overflow-x: auto container."
+    },
+    {
+      "id": "EP-004",
+      "detector": "rendered-contrast",
+      "severity": "error",
+      "viewport": "desktop",
+      "selector": "main > h1",
+      "boundingBox": {
+        "x": 192,
+        "y": 24,
+        "width": 1056,
+        "height": 48
+      },
+      "message": "Rendered contrast 1:1 in main > h1 (#0f172a on #0f172a) is below WCAG AA 3:1.",
+      "metrics": {
+        "contrastRatio": 1,
+        "requiredRatio": 3,
+        "isLargeText": true,
+        "fontSize": 36,
+        "fontWeight": 700,
+        "fgLuminance": 0.01,
+        "bgLuminance": 0.01,
+        "fgSampleHex": "#0f172a",
+        "bgSampleHex": "#0f172a",
+        "cssColorHex": "#0f172a",
+        "tileCount": 4,
+        "worstTileBox": {
+          "x": 192,
+          "y": 24,
+          "width": 120,
+          "height": 48
+        }
+      },
+      "fixHint": "Rendered contrast is 1.00:1 (sampled #0f172a on #0f172a), below WCAG AA 3:1 for large text (36px). Darken/lighten text color or add a solid/gradient scrim behind text over imagery."
+    },
+    {
+      "id": "EP-005",
+      "detector": "rendered-contrast",
+      "severity": "error",
+      "viewport": "desktop",
+      "selector": "main > p.subtitle",
+      "boundingBox": {
+        "x": 192,
+        "y": 80,
+        "width": 1056,
+        "height": 21
+      },
+      "message": "Rendered contrast 1.41:1 in main > p.subtitle (#cbd5e1 on #f8fafc) is below WCAG AA 4.5:1.",
+      "metrics": {
+        "contrastRatio": 1.41,
+        "requiredRatio": 4.5,
+        "isLargeText": false,
+        "fontSize": 16,
+        "fontWeight": 400,
+        "fgLuminance": 0.66,
+        "bgLuminance": 0.95,
+        "fgSampleHex": "#cbd5e1",
+        "bgSampleHex": "#f8fafc",
+        "cssColorHex": "#cbd5e1",
+        "tileCount": 7,
+        "worstTileBox": {
+          "x": 384,
+          "y": 80,
+          "width": 64,
+          "height": 21
+        }
+      },
+      "fixHint": "Rendered contrast is 1.41:1 (sampled #cbd5e1 on #f8fafc), below WCAG AA 4.5:1 for normal text (16px). Darken/lighten text color or add a solid/gradient scrim behind text over imagery."
+    },
+    {
+      "id": "EP-006",
+      "detector": "text-clipping",
+      "severity": "error",
+      "viewport": "desktop",
+      "selector": "main > section.grid > article.card:nth-of-type(1) > p.clipped-desc",
+      "boundingBox": {
+        "x": 217,
+        "y": 287.81,
+        "width": 286,
+        "height": 36
+      },
+      "message": "Text in main > section.grid > article.card:nth-of-type(1) > p.clipped-desc is clipped on bottom edge(s) by 54px.",
+      "metrics": {
+        "clippedEdges": [
+          "bottom"
+        ],
+        "overflowXPx": 0,
+        "overflowYPx": 54,
+        "scrollWidth": 286,
+        "clientWidth": 286,
+        "scrollHeight": 90,
+        "clientHeight": 36,
+        "edgeInkPixels": 176,
+        "pixelConfirmed": true
+      },
+      "fixHint": "Text is clipped on bottom edge(s) by 54px. Remove fixed height/width, switch to min-height, allow wrapping (white-space: normal; overflow-wrap: anywhere), or add intentional text-overflow: ellipsis."
+    }
+  ]
+}

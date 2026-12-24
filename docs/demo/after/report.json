@@ -1,0 +1,38 @@
+{
+  "schemaVersion": "0.1.0",
+  "toolVersion": "0.1.0",
+  "url": "http://127.0.0.1:59846/",
+  "timestamp": "2026-12-24T13:51:49.238Z",
+  "durationMs": 447,
+  "failOn": "error",
+  "summary": {
+    "totalDefects": 0,
+    "errors": 0,
+    "warnings": 0,
+    "passed": true,
+    "byDetector": {
+      "horizontal-overflow": 0,
+      "element-overlap": 0,
+      "image-integrity": 0,
+      "text-clipping": 0,
+      "rendered-contrast": 0
+    },
+    "byViewport": {
+      "desktop": 0
+    }
+  },
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "fullHeight": 900,
+      "durationMs": 333,
+      "defectCount": 0,
+      "errorCount": 0,
+      "warningCount": 0,
+      "annotatedPath": "C:\\Users\\hatim\\Downloads\\eyeproof\\docs\\demo\\after\\desktop-annotated.png"
+    }
+  ],
+  "defects": []
+}
