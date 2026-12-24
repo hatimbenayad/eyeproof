@@ -71,6 +71,7 @@ export interface ElementNode {
   directText: string;
   hasTextContent: boolean;
   textRects: BoundingBox[];
+  unclippedTextRect: BoundingBox | null;
   paintOrder: number;
   image: ImageMetadata | null;
 }
