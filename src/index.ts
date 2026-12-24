@@ -3,3 +3,8 @@ export * from './types/report.js';
 export * from './types/snapshot.js';
 export * from './schemas/report.schema.js';
 export * from './core/viewports.js';
+export * from './pixel/codec.js';
+export * from './capture/browser.js';
+export * from './capture/dom-extractor.js';
+export * from './capture/page-capture.js';
+export * from './capture/html-server.js';
