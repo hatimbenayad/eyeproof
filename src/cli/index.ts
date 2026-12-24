@@ -5,6 +5,7 @@ import { Command } from 'commander';
 import { writeAnnotatedArtifacts } from '../annotator/render-annotated.js';
 import { inspectUrl } from '../core/inspector.js';
 import { DEFAULT_VIEWPORTS, parseViewports } from '../core/viewports.js';
+import { startMcpServer } from '../mcp/server.js';
 import {
   DETECTOR_NAMES,
   DetectorNameSchema,
@@ -84,11 +85,14 @@ program
 program
   .command('mcp')
   .description('Start the eyeproof MCP server over stdio transport')
-  .action(() => {
-    process.stderr.write(
-      'eyeproof MCP server is wired in Bolt 6. Coming next.\n',
-    );
-    process.exitCode = EXIT_CODES.RUNTIME_ERROR;
+  .action(async () => {
+    try {
+      await startMcpServer();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      process.stderr.write(`eyeproof mcp error: ${msg}\n`);
+      process.exitCode = EXIT_CODES.RUNTIME_ERROR;
+    }
   });
 
 program

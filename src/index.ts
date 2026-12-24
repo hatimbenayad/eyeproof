@@ -15,3 +15,4 @@ export * from './annotator/svg-overlay.js';
 export * from './annotator/render-annotated.js';
 export * from './cli/exit-codes.js';
 export * from './cli/format.js';
+export * from './mcp/server.js';
