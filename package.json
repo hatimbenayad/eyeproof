@@ -1,0 +1,70 @@
+{
+  "name": "eyeproof",
+  "version": "0.1.0",
+  "description": "100% local, zero-API-key deterministic visual UI linter and MCP server for localhost web apps",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "eyeproof": "./dist/cli/index.js"
+  },
+  "files": [
+    "dist",
+    "SKILL.md",
+    "llms.txt",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src test scripts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "schema:generate": "tsx scripts/generate-schema.ts",
+    "benchmark": "npm run build && tsx scripts/benchmark.ts",
+    "demo": "npm run build && tsx scripts/demo.ts"
+  },
+  "keywords": [
+    "visual-testing",
+    "ui-linter",
+    "mcp",
+    "playwright",
+    "accessibility",
+    "wcag",
+    "contrast",
+    "ai-agents",
+    "localhost"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hatimbenayad/eyeproof.git"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "commander": "^13.1.0",
+    "playwright": "^1.52.0",
+    "sharp": "^0.34.1",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.26.0",
+    "@types/node": "^22.15.0",
+    "eslint": "^9.26.0",
+    "tsup": "^8.4.0",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.32.0",
+    "vitest": "^3.1.3"
+  }
+}

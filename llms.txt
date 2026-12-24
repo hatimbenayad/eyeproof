@@ -1,0 +1,27 @@
+# eyeproof
+
+> 100% local, zero-API-key deterministic visual UI linter and MCP server that gives coding agents reliable "eyes" on localhost web apps.
+
+ESLint catches syntax. TypeScript catches types. `eyeproof` catches broken pixels — clipped text, overlapping elements, horizontal scroll leaks, rendered WCAG 2.1 contrast failures, and broken or distorted images — in under 4 seconds on CPU with zero cloud VLMs.
+
+## Install & Run
+
+- CLI: `npx eyeproof http://localhost:3000 --json`
+- MCP Server (stdio): `npx eyeproof mcp`
+- Prerequisite: Playwright Chromium (`npx playwright install chromium` once)
+
+## Detectors
+
+- `horizontal-overflow`: Detects document horizontal scroll leaks (`> 1px`) and pinpoints offending protruding DOM elements.
+- `element-overlap`: Detects bounding-box collisions between sibling/unrelated text, interactive elements, and pinned headers while excluding modals, `pointer-events: none` layers, and hero background images.
+- `image-integrity`: Detects broken images (`naturalWidth === 0`) and squashed/stretched images (`> 15%` aspect ratio distortion without `object-fit: cover|contain`).
+- `text-clipping`: Combines DOM `scrollWidth/Height` and text `Range` checks with local 2px edge-strip pixel ink verification.
+- `rendered-contrast`: Samples rendered foreground text strokes vs. local rendered background pixels from the screenshot to compute real WCAG 2.1 contrast ratios over photos and gradients.
+
+## Documentation
+
+- Specification: `docs/specs/SPEC.md`
+- Architecture: `docs/specs/ARCHITECTURE.md`
+- Engineering Constitution: `docs/specs/CONSTITUTION.md`
+- JSON Report Schema: `docs/specs/report.schema.json`
+- Agent Skill: `SKILL.md`

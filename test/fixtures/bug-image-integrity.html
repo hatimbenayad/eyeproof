@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>eyeproof — Bug Fixture: Image Integrity</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 24px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        color: #0f172a;
+        background: #ffffff;
+      }
+
+      .grid {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+        max-width: 600px;
+      }
+
+      /* PLANTED BUG 1: Broken image (404) */
+      #bug-img-broken {
+        width: 240px;
+        height: 160px;
+        display: block;
+        border: 1px solid #cbd5e1;
+      }
+
+      /* PLANTED BUG 2: Severely squashed portrait (natural 300x400 -> 0.75, rendered 320x100 -> 3.2, d = 3.27 -> error) */
+      #bug-img-squashed {
+        width: 320px;
+        height: 100px;
+        display: block;
+      }
+
+      /* PLANTED BUG 3: Moderately stretched square (natural 200x200 -> 1.0, rendered 245x200 -> 1.225, d = 0.225 -> warning) */
+      #bug-img-stretched {
+        width: 245px;
+        height: 200px;
+        display: block;
+      }
+
+      /* SAFE: object-fit: cover preserves aspect ratio */
+      #safe-img-cover {
+        width: 320px;
+        height: 100px;
+        object-fit: cover;
+        display: block;
+      }
+
+      /* SAFE: object-fit: contain preserves aspect ratio */
+      #safe-img-contain {
+        width: 320px;
+        height: 160px;
+        object-fit: contain;
+        background: #f1f5f9;
+        display: block;
+      }
+
+      /* SAFE: exact natural aspect ratio */
+      #safe-img-natural {
+        width: 200px;
+        height: 200px;
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Image Integrity Fixture</h1>
+    <div class="grid">
+      <img id="bug-img-broken" src="/assets/does-not-exist.png" alt="Broken asset" />
+      <img id="bug-img-squashed" src="/assets/portrait.png" alt="Squashed portrait" />
+      <img id="bug-img-stretched" src="/assets/avatar.png" alt="Slightly stretched avatar" />
+      <img id="safe-img-cover" src="/assets/portrait.png" alt="Covered portrait" />
+      <img id="safe-img-contain" src="/assets/banner.png" alt="Contained banner" />
+      <img id="safe-img-natural" src="/assets/avatar.png" alt="Natural ratio avatar" />
+      <img id="safe-img-tracker" src="/assets/tracker.png" width="1" height="1" alt="" />
+    </div>
+  </body>
+</html>
