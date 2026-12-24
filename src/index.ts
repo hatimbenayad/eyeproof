@@ -11,3 +11,7 @@ export * from './capture/dom-extractor.js';
 export * from './capture/page-capture.js';
 export * from './capture/html-server.js';
 export * from './detectors/index.js';
+export * from './annotator/svg-overlay.js';
+export * from './annotator/render-annotated.js';
+export * from './cli/exit-codes.js';
+export * from './cli/format.js';
