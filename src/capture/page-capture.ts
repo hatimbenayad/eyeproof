@@ -9,6 +9,7 @@ export const MAX_CAPTURE_HEIGHT = 8000;
 
 export interface CaptureOptions {
   fullPage?: boolean | undefined;
+  scrollSweep?: boolean | undefined;
   settleMs?: number | undefined;
   timeoutMs?: number | undefined;
   ignoreSelectors?: readonly string[] | undefined;
@@ -91,6 +92,31 @@ async function captureSingleViewport(
         });
       });
     });
+
+    if (options.scrollSweep) {
+      const stepPx = Math.max(200, Math.round(viewport.height * 0.75));
+      await page.evaluate(
+        async ({ step, cap }) => {
+          const total = Math.min(
+            Math.max(
+              document.documentElement.scrollHeight,
+              document.body.scrollHeight,
+            ),
+            cap,
+          );
+          for (let y = step; y <= total; y += step) {
+            window.scrollTo(0, y);
+            await new Promise<void>((resolve) => {
+              requestAnimationFrame(() => {
+                setTimeout(resolve, 60);
+              });
+            });
+          }
+          window.scrollTo(0, 0);
+        },
+        { step: stepPx, cap: maxHeight },
+      );
+    }
 
     if (settleMs > 0) {
       await page.waitForTimeout(settleMs);

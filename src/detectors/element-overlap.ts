@@ -62,22 +62,42 @@ function hasTextRectIntersection(
 }
 
 function isHeroBackgroundImage(
-  imgNode: ElementNode,
+  bgNode: ElementNode,
   otherNode: ElementNode,
+  viewportWidth: number,
+  viewportHeight: number,
 ): boolean {
-  if (imgNode.tagName !== 'img') return false;
-  const imgIsBgStyled =
-    imgNode.style.position === 'absolute' ||
-    imgNode.style.objectFit === 'cover';
-  if (!imgIsBgStyled) return false;
+  const isBgImg =
+    bgNode.tagName === 'img' &&
+    (bgNode.style.position === 'absolute' || bgNode.style.objectFit === 'cover');
+  const isFullBleedCanvas =
+    bgNode.tagName === 'canvas' &&
+    (bgNode.style.position === 'absolute' ||
+      bgNode.style.position === 'fixed' ||
+      (bgNode.rect.width >= viewportWidth * 0.5 &&
+        bgNode.rect.height >= viewportHeight * 0.5));
 
-  const imgZ = imgNode.style.zIndex ?? 0;
+  if (!isBgImg && !isFullBleedCanvas) return false;
+
+  const bgZ = bgNode.style.zIndex ?? 0;
   const otherZ = otherNode.style.zIndex ?? 0;
-  if (imgZ < otherZ) return true;
-  if (imgZ === otherZ && imgNode.paintOrder < otherNode.paintOrder) {
+  if (bgZ < otherZ) return true;
+  if (bgZ === otherZ && bgNode.paintOrder < otherNode.paintOrder) {
     return true;
   }
   return false;
+}
+
+function isCreativeDisplayOverMedia(
+  a: OverlapCandidate,
+  b: OverlapCandidate,
+): boolean {
+  const check = (text: OverlapCandidate, media: OverlapCandidate): boolean =>
+    text.isTextBearing &&
+    !text.node.isInteractive &&
+    text.node.style.fontSize >= 36 &&
+    media.isMedia;
+  return check(a, b) || check(b, a);
 }
 
 function isInputIconAdornment(
@@ -198,10 +218,28 @@ export const elementOverlapDetector: Detector = {
         if (a.node.isInActiveModal !== b.node.isInActiveModal) continue;
         if (a.node.isFloatingOverlay !== b.node.isFloatingOverlay) continue;
 
-        // Exclusion 7: Hero background image behind text/interactive content
+        // Exclusion 7: Hero background image or full-bleed <canvas> behind text/interactive content
         if (
-          isHeroBackgroundImage(a.node, b.node) ||
-          isHeroBackgroundImage(b.node, a.node)
+          isHeroBackgroundImage(
+            a.node,
+            b.node,
+            viewport.width,
+            viewport.height,
+          ) ||
+          isHeroBackgroundImage(
+            b.node,
+            a.node,
+            viewport.width,
+            viewport.height,
+          )
+        ) {
+          continue;
+        }
+
+        // Creative profile: allow non-interactive editorial display headings (>= 36px) overlapping media
+        if (
+          ctx.profile === 'creative' &&
+          isCreativeDisplayOverMedia(a, b)
         ) {
           continue;
         }

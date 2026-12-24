@@ -149,3 +149,19 @@
 
 ### Exit Gate
 - `npm run build`, `npm run typecheck`, `npm run lint`, `npm test` all green. Ready to proceed to **Phase 3: Operations & Launch Readiness**.
+
+---
+
+## v0.2 Bolts (Post-v0.1.0 Roadmap)
+
+### Bolt 7: Creative & Scroll-Animated Website Support (`SPEC.md` §9)
+- Add `scrollSweep` (`--scroll-sweep`) to `page-capture.ts`, `inspector.ts`, CLI, and MCP (`inspect_url`, `inspect_html`).
+- Extract `mixBlendMode` in `dom-extractor.ts` and route `difference`/`exclusion` through Otsu in `rendered-contrast.ts`.
+- Exclude full-bleed `<canvas>` background layers in `element-overlap.ts`.
+- Add `--profile strict | balanced | creative` across `DetectorContext`, `element-overlap.ts`, `rendered-contrast.ts`, CLI, and MCP.
+- Verify with `test/fixtures/bug-creative-scroll.html` + `test/integration/bolt7-creative.integration.test.ts`.
+
+### Bolt 8: Project Config (`eyeproof.config.json`) & `npm pkg fix`
+### Bolt 9: Visual Regression Diff Mode (`eyeproof diff` + MCP `compare_baseline`)
+### Bolt 10: GitHub Actions CI Workflow
+

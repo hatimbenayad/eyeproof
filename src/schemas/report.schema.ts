@@ -24,6 +24,8 @@ export const SeveritySchema = z.enum(['error', 'warning']);
 
 export const FailOnLevelSchema = z.enum(['error', 'warning', 'none']);
 
+export const LintProfileSchema = z.enum(['strict', 'balanced', 'creative']);
+
 export const BoundingBoxSchema = z
   .object({
     x: z.number().finite(),

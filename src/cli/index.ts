@@ -10,9 +10,10 @@ import {
   DETECTOR_NAMES,
   DetectorNameSchema,
   FailOnLevelSchema,
+  LintProfileSchema,
   TOOL_VERSION,
 } from '../schemas/report.schema.js';
-import type { DetectorName, FailOnLevel } from '../types/report.js';
+import type { DetectorName, FailOnLevel, LintProfile } from '../types/report.js';
 import { EXIT_CODES, exitCodeForPassed } from './exit-codes.js';
 import { formatHumanReport } from './format.js';
 
@@ -24,6 +25,8 @@ interface InspectCliOptions {
   artifacts: boolean;
   alwaysAnnotate: boolean;
   failOn: string;
+  profile: string;
+  scrollSweep: boolean;
   timeout: string;
   settleMs: string;
   fullPage: boolean;
@@ -119,6 +122,8 @@ program
     false,
   )
   .option('--fail-on <level>', 'Exit 1 threshold: error | warning | none', 'error')
+  .option('--profile <name>', 'Linting profile: strict | balanced | creative', 'balanced')
+  .option('--scroll-sweep', 'Scroll through page to trigger scroll-reveal animations before capture', false)
   .option('--timeout <ms>', 'Navigation timeout per viewport in ms', '15000')
   .option('--settle-ms <ms>', 'Post-load settle delay in ms', '150')
   .option('--full-page', 'Capture full scrollable height (capped at 8000px)', true)
@@ -128,6 +133,7 @@ program
     let url: string;
     let detectors: readonly DetectorName[];
     let failOn: FailOnLevel;
+    let profile: LintProfile;
     let timeoutMs: number;
     let settleMs: number;
     let ignoreSelectors: string[];
@@ -143,6 +149,13 @@ program
         );
       }
       failOn = failOnParsed.data;
+      const profileParsed = LintProfileSchema.safeParse(opts.profile);
+      if (!profileParsed.success) {
+        throw new Error(
+          `Invalid --profile "${opts.profile}". Expected strict, balanced, or creative.`,
+        );
+      }
+      profile = profileParsed.data;
       timeoutMs = parsePositiveInt(opts.timeout, '--timeout', 100);
       settleMs = parsePositiveInt(opts.settleMs, '--settle-ms', 0);
       ignoreSelectors = opts.ignore
@@ -164,7 +177,9 @@ program
         viewports: opts.viewports,
         detectors,
         failOn,
+        profile,
         fullPage: opts.fullPage,
+        scrollSweep: opts.scrollSweep,
         timeoutMs,
         settleMs,
         ignoreSelectors,

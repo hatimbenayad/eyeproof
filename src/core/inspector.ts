@@ -16,6 +16,7 @@ import type {
   DetectorName,
   EyeproofReport,
   FailOnLevel,
+  LintProfile,
   ViewportResult,
 } from '../types/report.js';
 import { DEFAULT_VIEWPORTS, parseViewports } from './viewports.js';
@@ -24,7 +25,9 @@ export interface InspectOptions {
   viewports?: string | readonly string[] | undefined;
   detectors?: readonly DetectorName[] | undefined;
   failOn?: FailOnLevel | undefined;
+  profile?: LintProfile | undefined;
   fullPage?: boolean | undefined;
+  scrollSweep?: boolean | undefined;
   settleMs?: number | undefined;
   timeoutMs?: number | undefined;
   ignoreSelectors?: readonly string[] | undefined;
@@ -71,12 +74,13 @@ export async function inspectUrl(
     const browser = await manager.getBrowser();
     const captures = await captureViewports(browser, url, viewports, {
       fullPage: options.fullPage,
+      scrollSweep: options.scrollSweep,
       settleMs: options.settleMs,
       timeoutMs: options.timeoutMs,
       ignoreSelectors: options.ignoreSelectors,
     });
 
-    const defects = runDetectors(captures, detectors);
+    const defects = runDetectors(captures, detectors, options.profile ?? 'balanced');
     const annotatedPaths = options.onArtifacts
       ? await options.onArtifacts(captures, defects)
       : new Map<string, string>();

@@ -65,6 +65,7 @@ function makeEl(overrides: Partial<ElementNode> = {}): ElementNode {
       fontWeight: 400,
       lineHeight: 24,
       objectFit: 'fill',
+      mixBlendMode: 'normal',
       clip: 'auto',
       clipPath: 'none',
     },

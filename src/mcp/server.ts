@@ -15,6 +15,7 @@ import { VIEWPORT_PRESETS } from '../core/viewports.js';
 import { getRegisteredDetectors } from '../detectors/index.js';
 import {
   DetectorNameSchema,
+  LintProfileSchema,
   TOOL_VERSION,
 } from '../schemas/report.schema.js';
 import type { EyeproofReport } from '../types/report.js';
@@ -117,6 +118,13 @@ export async function startMcpServer(): Promise<void> {
           .optional()
           .describe('Directory for annotated PNGs (defaults to an OS temp directory)'),
         fullPage: z.boolean().optional().describe('Capture full scrollable height (default true)'),
+        scrollSweep: z
+          .boolean()
+          .optional()
+          .describe('Scroll through page to trigger scroll-reveal animations before capture'),
+        profile: LintProfileSchema.optional().describe(
+          'Linting profile: strict | balanced | creative',
+        ),
         settleMs: z.number().int().min(0).optional().describe('Post-load settle delay in ms'),
         timeoutMs: z.number().int().min(100).optional().describe('Navigation timeout in ms'),
         ignoreSelectors: z.array(z.string()).optional().describe('CSS selectors to ignore'),
@@ -133,6 +141,8 @@ export async function startMcpServer(): Promise<void> {
         viewports: args.viewports,
         detectors: args.detectors,
         fullPage: args.fullPage,
+        scrollSweep: args.scrollSweep,
+        profile: args.profile,
         settleMs: args.settleMs,
         timeoutMs: args.timeoutMs,
         ignoreSelectors: args.ignoreSelectors,

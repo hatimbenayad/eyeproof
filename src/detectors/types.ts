@@ -3,6 +3,7 @@ import type {
   BoundingBox,
   Defect,
   DetectorName,
+  LintProfile,
   ViewportSpec,
 } from '../types/report.js';
 import type { DomSnapshot, ElementNode } from '../types/snapshot.js';
@@ -11,6 +12,7 @@ export interface DetectorContext {
   readonly viewport: ViewportSpec;
   readonly snapshot: DomSnapshot;
   readonly surface: PixelSurface;
+  readonly profile?: LintProfile | undefined;
 }
 
 export type RawDefect = Omit<Defect, 'id'>;
