@@ -9,6 +9,13 @@
 > **ESLint** catches syntax. **TypeScript** catches types. **`eyeproof`** catches broken pixels — clipped text, overlapping elements, horizontal scroll leaks, rendered WCAG 2.1 contrast failures, and broken or distorted images — in seconds on CPU with zero cloud VLMs or paid APIs.
 
 ---
+## Visual Proof (Zero Cloud VLMs, <1.5s on CPU)
+
+| Before (eyeproof catches overlapping & clipped UI) | After (verified clean — 0 defects) |
+| :---: | :---: |
+| ![Before: eyeproof annotated visual defects](docs/demo/before/desktop-annotated.png) | ![After: clean verified UI](docs/demo/after/desktop-annotated.png) |
+
+---
 
 ## Why `eyeproof`?
 
