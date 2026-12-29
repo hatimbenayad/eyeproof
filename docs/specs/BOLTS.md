@@ -1,6 +1,6 @@
 # `eyeproof` Bolt Execution Plan (Phase 2 Construction)
 
-> **Status:** Draft v0.1 (Phase 1 — Pending Approval)  
+> **Status:** Completed (v0.2.0 — Bolts 1–10 Implemented & Merged)  
 > **Methodology:** Vertical-slice Bolts executed strictly sequentially. Each Bolt follows TDD (tests first against `SPEC.md`), passes `typecheck` + `lint` + `test`, and stops at a Human Approval Gate before advancing.
 
 ---
