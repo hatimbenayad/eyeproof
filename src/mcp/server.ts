@@ -74,6 +74,12 @@ export async function startMcpServer(): Promise<void> {
       description:
         'List all available eyeproof deterministic visual bug detectors and default viewport presets.',
       inputSchema: {},
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
     },
     () => {
       const detectors = getRegisteredDetectors().map((d) => ({
@@ -104,6 +110,12 @@ export async function startMcpServer(): Promise<void> {
     {
       description:
         'Inspect a live localhost or HTTP/HTTPS URL across viewports using 100% local deterministic visual detectors and generate annotated PNG screenshots.',
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
       inputSchema: {
         url: z.string().url().describe('Target http:// or https:// URL to inspect'),
         viewports: z
@@ -160,6 +172,12 @@ export async function startMcpServer(): Promise<void> {
     {
       description:
         'Inspect raw HTML (and optional CSS) in headless Chromium via an ephemeral local server without needing a running dev server.',
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
       inputSchema: {
         html: z.string().min(1).describe('HTML document or fragment to inspect'),
         css: z.string().optional().describe('Optional CSS stylesheet injected into <style>'),
@@ -205,6 +223,12 @@ export async function startMcpServer(): Promise<void> {
     {
       description:
         'Compare live URL screenshots against local baseline PNGs (or capture/update baselines) to catch visual regressions.',
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: false,
+        openWorldHint: true,
+      },
       inputSchema: {
         url: z.string().url().describe('Target http:// or https:// URL'),
         baselineDir: z.string().min(1).describe('Directory storing <viewport>.png baseline files'),

@@ -31,7 +31,7 @@ describe('eyeproof MCP Server (stdio E2E)', () => {
     await server.close();
   });
 
-  it('registers compare_baseline, inspect_url, inspect_html, and list_detectors tools', async () => {
+  it('registers compare_baseline, inspect_url, inspect_html, and list_detectors tools with accurate annotations', async () => {
     const listed = await client.listTools();
     const names = listed.tools.map((t) => t.name).sort();
     expect(names).toEqual([
@@ -40,6 +40,32 @@ describe('eyeproof MCP Server (stdio E2E)', () => {
       'inspect_url',
       'list_detectors',
     ]);
+
+    const byName = new Map(listed.tools.map((t) => [t.name, t]));
+    expect(byName.get('list_detectors')?.annotations).toEqual({
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    });
+    expect(byName.get('inspect_url')?.annotations).toEqual({
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    });
+    expect(byName.get('inspect_html')?.annotations).toEqual({
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    });
+    expect(byName.get('compare_baseline')?.annotations).toEqual({
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: false,
+      openWorldHint: true,
+    });
   });
 
   it('returns detector catalog from list_detectors', async () => {
