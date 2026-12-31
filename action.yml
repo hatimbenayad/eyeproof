@@ -1,0 +1,310 @@
+name: "eyeproof Visual UI Linter"
+description: "Run zero-API-key deterministic visual UI checks (overflow, overlap, text clipping, image distortion, WCAG contrast) on localhost/preview URLs and comment defect tables on Pull Requests."
+branding:
+  icon: "eye"
+  color: "blue"
+
+inputs:
+  url:
+    description: "Target localhost or preview URL to inspect (e.g. http://localhost:3000)"
+    required: true
+  start-command:
+    description: "Optional shell command to boot a local dev/preview server before inspection (e.g. 'npm run preview -- --port 3000')"
+    required: false
+    default: ""
+  wait-timeout:
+    description: "Seconds to wait for url to respond when start-command is set"
+    required: false
+    default: "45"
+  viewports:
+    description: "Comma-separated viewport presets (mobile,tablet,desktop) or WxH dimensions"
+    required: false
+    default: "mobile,tablet,desktop"
+  profile:
+    description: "Sensitivity profile: strict | balanced | creative"
+    required: false
+    default: "balanced"
+  detectors:
+    description: "Optional comma-separated subset of detectors (defaults to all 5)"
+    required: false
+    default: ""
+  fail-on:
+    description: "Minimum severity that fails the step: error | warning | none"
+    required: false
+    default: "error"
+  out:
+    description: "Directory where report.json and <viewport>-annotated.png artifacts are written"
+    required: false
+    default: "./eyeproof-report"
+  scroll-sweep:
+    description: "Scroll through the page before capture to trigger lazy reveals ('true' or 'false')"
+    required: false
+    default: "false"
+  always-annotate:
+    description: "Save annotated PNG screenshots even for passing viewports ('true' or 'false')"
+    required: false
+    default: "true"
+  ignore:
+    description: "Optional comma-separated CSS selectors to exclude"
+    required: false
+    default: ""
+  upload-artifact:
+    description: "Upload annotated PNG screenshots and report.json as a workflow artifact ('true' or 'false')"
+    required: false
+    default: "true"
+  artifact-name:
+    description: "Workflow artifact name when upload-artifact is true"
+    required: false
+    default: "eyeproof-report"
+  comment-on-pr:
+    description: "Post or update a Markdown defect summary comment on Pull Requests ('true' or 'false')"
+    required: false
+    default: "true"
+  github-token:
+    description: "GitHub token used to post Pull Request comments (requires pull-requests: write)"
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  passed:
+    description: "'true' if visual checks passed under fail-on, otherwise 'false'"
+    value: ${{ steps.run.outputs.passed }}
+  total-defects:
+    description: "Total defects detected across all inspected viewports"
+    value: ${{ steps.run.outputs.total_defects }}
+  errors:
+    description: "Number of error-level defects detected"
+    value: ${{ steps.run.outputs.errors }}
+  warnings:
+    description: "Number of warning-level defects detected"
+    value: ${{ steps.run.outputs.warnings }}
+  report-path:
+    description: "Path to the generated eyeproof JSON report"
+    value: ${{ steps.run.outputs.report_path }}
+  artifacts-dir:
+    description: "Directory containing report.json and annotated PNG screenshots"
+    value: ${{ inputs.out }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Setup Node.js 22
+      uses: actions/setup-node@v4
+      with:
+        node-version: 22
+
+    - name: Install Playwright Chromium
+      shell: bash
+      run: npx --yes playwright install chromium --with-deps
+
+    - name: Run eyeproof visual inspection
+      id: run
+      shell: bash
+      env:
+        EP_URL: ${{ inputs.url }}
+        EP_START_CMD: ${{ inputs.start-command }}
+        EP_WAIT_TIMEOUT: ${{ inputs.wait-timeout }}
+        EP_VIEWPORTS: ${{ inputs.viewports }}
+        EP_PROFILE: ${{ inputs.profile }}
+        EP_DETECTORS: ${{ inputs.detectors }}
+        EP_FAIL_ON: ${{ inputs.fail-on }}
+        EP_OUT: ${{ inputs.out }}
+        EP_SCROLL_SWEEP: ${{ inputs.scroll-sweep }}
+        EP_ALWAYS_ANNOTATE: ${{ inputs.always-annotate }}
+        EP_IGNORE: ${{ inputs.ignore }}
+      run: |
+        set -euo pipefail
+        mkdir -p "$EP_OUT"
+
+        SERVER_PID=""
+        cleanup() {
+          if [ -n "$SERVER_PID" ] && kill -0 "$SERVER_PID" 2>/dev/null; then
+            kill "$SERVER_PID" 2>/dev/null || true
+          fi
+        }
+        trap cleanup EXIT
+
+        if [ -n "$EP_START_CMD" ]; then
+          echo "Starting preview server: $EP_START_CMD"
+          bash -c "$EP_START_CMD" > "$EP_OUT/server.log" 2>&1 &
+          SERVER_PID=$!
+          deadline=$(( $(date +%s) + EP_WAIT_TIMEOUT ))
+          ready=0
+          while [ "$(date +%s)" -lt "$deadline" ]; do
+            if curl -fsS -o /dev/null --max-time 2 "$EP_URL" 2>/dev/null; then
+              ready=1
+              break
+            fi
+            if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+              echo "::error::Preview server exited prematurely. Log:"
+              cat "$EP_OUT/server.log" || true
+              exit 3
+            fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then
+            echo "::error::Timed out after ${EP_WAIT_TIMEOUT}s waiting for $EP_URL"
+            cat "$EP_OUT/server.log" || true
+            exit 3
+          fi
+        fi
+
+        ARGS=(
+          "$EP_URL"
+          --json
+          --out "$EP_OUT"
+          --viewports "$EP_VIEWPORTS"
+          --profile "$EP_PROFILE"
+          --fail-on "$EP_FAIL_ON"
+        )
+        if [ -n "$EP_DETECTORS" ]; then
+          ARGS+=(--detectors "$EP_DETECTORS")
+        fi
+        if [ "$EP_SCROLL_SWEEP" = "true" ]; then
+          ARGS+=(--scroll-sweep)
+        fi
+        if [ "$EP_ALWAYS_ANNOTATE" = "true" ]; then
+          ARGS+=(--always-annotate)
+        fi
+        if [ -n "$EP_IGNORE" ]; then
+          ARGS+=(--ignore "$EP_IGNORE")
+        fi
+
+        set +e
+        npx --yes eyeproof "${ARGS[@]}" > "$EP_OUT/stdout-report.json"
+        EP_EXIT=$?
+        set -e
+
+        REPORT_FILE="$EP_OUT/report.json"
+        if [ ! -s "$REPORT_FILE" ] && [ -s "$EP_OUT/stdout-report.json" ]; then
+          cp "$EP_OUT/stdout-report.json" "$REPORT_FILE"
+        fi
+
+        node -e '
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const outDir = process.env.EP_OUT;
+          const reportPath = path.join(outDir, "report.json");
+          const exitCode = Number(process.env.EP_EXIT);
+          let report = null;
+          if (fs.existsSync(reportPath)) {
+            try { report = JSON.parse(fs.readFileSync(reportPath, "utf8")); } catch {}
+          }
+          const defects = [];
+          const vpRows = [];
+          if (report && Array.isArray(report.viewports)) {
+            for (const vp of report.viewports) {
+              const list = Array.isArray(vp.defects) ? vp.defects : [];
+              const errs = list.filter(d => d.severity === "error").length;
+              const warns = list.filter(d => d.severity === "warning").length;
+              vpRows.push({ name: vp.name || `${vp.width}x${vp.height}`, errors: errs, warnings: warns, total: list.length });
+              for (const d of list) defects.push({ viewport: vp.name || "viewport", ...d });
+            }
+          }
+          const errors = defects.filter(d => d.severity === "error").length;
+          const warnings = defects.filter(d => d.severity === "warning").length;
+          const passed = exitCode === 0;
+
+          const lines = [
+            "<!-- eyeproof-ci-report -->",
+            `### ${passed ? "✅" : "❌"} eyeproof Visual UI Report`,
+            "",
+            `**Target:** \`${process.env.EP_URL}\` · **Profile:** \`${process.env.EP_PROFILE}\` · **Result:** ${passed ? "**PASS**" : "**FAIL**"} (\`${errors}\` errors, \`${warnings}\` warnings)`,
+            ""
+          ];
+          if (vpRows.length > 0) {
+            lines.push("| Viewport | Errors | Warnings | Status |", "| :--- | ---: | ---: | :---: |");
+            for (const r of vpRows) {
+              const badge = r.errors > 0 ? "❌ Fail" : (r.warnings > 0 ? "⚠️ Warn" : "✅ Pass");
+              lines.push(`| \`${r.name}\` | ${r.errors} | ${r.warnings} | ${badge} |`);
+            }
+            lines.push("");
+          }
+          if (defects.length > 0) {
+            lines.push("<details><summary>Top visual defects & fix hints (" + defects.length + " total)</summary>", "", "| Viewport | Severity | Detector | Selector / Element | Fix Hint |", "| :--- | :---: | :--- | :--- | :--- |");
+            for (const d of defects.slice(0, 20)) {
+              const sel = String(d.selector || d.element || "-").replace(/\|/g, "\\|").slice(0, 60);
+              const hint = String(d.fixHint || d.message || "-").replace(/\|/g, "\\|").replace(/\r?\n/g, " ").slice(0, 120);
+              lines.push(`| \`${d.viewport}\` | \`${d.severity || "info"}\` | \`${d.detector || d.rule || "-"}\` | \`${sel}\` | ${hint} |`);
+            }
+            lines.push("", "</details>");
+          }
+          lines.push("", `> Download annotated PNG screenshots from the **\`${process.env.EP_ARTIFACT_NAME}\`** workflow artifact.`);
+          const md = lines.join("\n");
+          fs.writeFileSync(path.join(outDir, "summary.md"), md, "utf8");
+          if (process.env.GITHUB_STEP_SUMMARY) {
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + "\n", "utf8");
+          }
+          if (process.env.GITHUB_OUTPUT) {
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, [
+              `passed=${passed}`,
+              `total_defects=${defects.length}`,
+              `errors=${errors}`,
+              `warnings=${warnings}`,
+              `report_path=${reportPath}`,
+              `exit_code=${exitCode}`
+            ].join("\n") + "\n");
+          }
+        ' EP_EXIT="$EP_EXIT" EP_ARTIFACT_NAME="${{ inputs.artifact-name }}"
+
+    - name: Upload annotated screenshots and report artifact
+      if: always() && inputs.upload-artifact == 'true'
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ inputs.out }}
+        if-no-files-found: ignore
+
+    - name: Post or update Pull Request comment
+      if: always() && inputs.comment-on-pr == 'true' && github.event_name == 'pull_request' && inputs.github-token != ''
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        EP_OUT: ${{ inputs.out }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        REPO_FULL: ${{ github.repository }}
+      run: |
+        set -euo pipefail
+        SUMMARY_FILE="$EP_OUT/summary.md"
+        if [ ! -s "$SUMMARY_FILE" ]; then
+          exit 0
+        fi
+        node -e '
+          const fs = require("node:fs");
+          const body = fs.readFileSync(process.env.EP_OUT + "/summary.md", "utf8");
+          const token = process.env.GH_TOKEN;
+          const repo = process.env.REPO_FULL;
+          const pr = process.env.PR_NUMBER;
+          const marker = "<!-- eyeproof-ci-report -->";
+          const headers = {
+            "Authorization": `Bearer ${token}`,
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "eyeproof-action",
+            "Content-Type": "application/json"
+          };
+          (async () => {
+            const listRes = await fetch(`https://api.github.com/repos/${repo}/issues/${pr}/comments?per_page=100`, { headers });
+            if (!listRes.ok) {
+              console.warn(`Skipping PR comment (HTTP ${listRes.status} — ensure pull-requests: write permission)`);
+              return;
+            }
+            const comments = await listRes.json();
+            const existing = Array.isArray(comments) ? comments.find(c => typeof c.body === "string" && c.body.includes(marker)) : null;
+            const url = existing
+              ? `https://api.github.com/repos/${repo}/issues/comments/${existing.id}`
+              : `https://api.github.com/repos/${repo}/issues/${pr}/comments`;
+            const method = existing ? "PATCH" : "POST";
+            const res = await fetch(url, { method, headers, body: JSON.stringify({ body }) });
+            if (!res.ok) {
+              console.warn(`Failed to upsert PR comment (HTTP ${res.status})`);
+            }
+          })().catch(err => console.warn("PR comment error:", err.message));
+        '
+
+    - name: Enforce eyeproof exit code
+      shell: bash
+      run: |
+        CODE="${{ steps.run.outputs.exit_code }}"
+        if [ -n "$CODE" ] && [ "$CODE" -ne 0 ]; then
+          exit "$CODE"
+        fi

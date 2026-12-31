@@ -58,6 +58,34 @@ npx eyeproof http://localhost:3000 --viewports mobile,1280x720 --detectors rende
 }
 ```
 
+### 4. Run Automatically on Pull Requests (GitHub Action)
+Add `.github/workflows/visual-lint.yml` to catch layout regressions on every PR, upload annotated PNGs, and post a live defect table comment:
+
+```yaml
+name: Visual UI Lint
+on: [pull_request]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  eyeproof:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && npm run build
+      - uses: hatimbenayad/eyeproof@v0
+        with:
+          url: http://localhost:4173
+          start-command: npm run preview -- --port 4173
+          viewports: mobile,tablet,desktop
+          fail-on: error
+```
+
 ---
 
 ## 5 Deterministic Visual Detectors
